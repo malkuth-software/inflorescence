@@ -9,7 +9,7 @@ function workerAt(dir){
   const source=Function(bundle+';return workerCode')();
   const wasm=readFileSync(dir+'/field.wasm');
   const kernel=new WebAssembly.Instance(new WebAssembly.Module(wasm)).exports;
-  return Function('self','wasm',source+';kernel=wasm;return {assemble,plants}')({},kernel);
+  return Function('self','wasm',source+';kernel=wasm;return {assemble,plants,borders:typeof borders==="undefined"?null:borders}')({},kernel);
 }
 
 function measure(worker){
@@ -19,6 +19,7 @@ function measure(worker){
   const elapsed=[];
   for(let pass=0;pass<6;pass++){
     worker.plants.clear();
+    worker.borders?.clear();
     const start=performance.now();
     for(const [x,y] of route){
       const cell=worker.assemble(x,y,0);

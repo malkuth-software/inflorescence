@@ -55,3 +55,4 @@ section button{display:block;text-align:left;padding:10px 6px;border-top:1px sol
 #home.lit[aria-pressed=true]{background:#ffce64;box-shadow:0 0 15px #ffbf48b0}
 #home.lit[aria-pressed=true] img{filter:brightness(.25)}
 #garden[aria-busy=true]{cursor:progress}
+#weaving{position:fixed;pointer-events:none;bottom:26px;left:50%;transform:translateX(-50%);border:1px solid var(--rim);background:var(--panel);border-radius:24px;white-space:nowrap;color:var(--gold);padding:10px 20px}

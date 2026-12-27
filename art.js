@@ -22,12 +22,13 @@ function inlay(){
     <g id="letter-flowers">${lettering.flowers}</g>
   </g>`;
 }
-function body(scene,neighbors=[]){
+function body(scene,neighbors=[],preview=null){
   const parts=['<use xlink:href="#paper" transform="scale(1068)"/>'];
   // Composite the same world order on both sides of a viewport, even if
   // the owner of a crossing branch changes relative to this viewport.
   const sources=[...neighbors,{dx:0,dy:0,patch:scene.layers}];
   sources.sort(function readingOrder(a,b){return a.dy-b.dy||a.dx-b.dx});
+  if(preview)preview.sources=sources;
   for(let i=3;i>=0;i--){
     const opacity=[1,.32,.085,.028][i];
     const illumination=[1,.94,.88,.81][i];
