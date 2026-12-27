@@ -4,10 +4,16 @@ const view=byId('garden'),ctx=view.getContext('2d',{alpha:false});
 const ants=byId('ants'),welcome=byId('welcome'),size=byId('size');
 const menu=byId('menu'),settings=byId('settings'),guide=byId('guide');
 const preview=byId('sample'),cache=new Map(),pending=new Set();
-const workerURL=URL.createObjectURL(new Blob([workerCode],{type:'text/javascript'}));
+// Original, unsuffixed links keep the previous seed interpretation.
+function isOriginal(){return /^#-?\d+,-?\d+(?:~[123])?$/.test(location.hash)}
+const original=isOriginal();
+const code=original?workerCode.slice(0,workerCode.indexOf("'use strict';"))+
+  originalGarden+workerCode.slice(workerCode.indexOf("function inlay()")).replace('[1,.48,.29,.16]','[1,.61,.39,.23]'):workerCode;
+const workerURL=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
 const generator=new Worker(workerURL);
 const selection={x:0n,y:0n,dx:0,dy:0};
 let todo=[],selected='',cursor=null,drag=null,longPress=0,frameRequest=0;
+let format=1,exporting=false,revision=0,sharp=null,settleTimer=0,refining=false;
 let scale=1,extent=900,px=1,ready=false,moved=false,timer;
 ants.innerHTML='<svg aria-hidden="true"><rect width="100%" height="100%"/></svg>';
 function message(text){
@@ -40,66 +46,102 @@ function position(key){
 function outline(){
   ants.hidden=true;
   if(!selected&&(!cursor||drag||!guide.hidden||!settings.hidden))return;
-  const key=selected||locate(...cursor);
+  const key=selected||originKey(locate(...cursor),format);
   const [x,y]=position(key);
-  ants.style.cssText='left:'+x+'px;top:'+y+'px;width:'+extent+'px;height:'+extent+'px';
+  ants.style.cssText='left:'+x+'px;top:'+y+'px;width:'+extent*format+'px;height:'+extent*format+'px';
   ants.hidden=false;
 }
 function repaint(){if(!frameRequest)frameRequest=requestAnimationFrame(paintVisible)}
+function cameraChanged(){
+  revision++;
+  sharp=null;
+  clearTimeout(settleTimer);
+  repaint();
+}
+function chooseFormat(n){
+  format=n;
+  const dimension=(n*printPitch).toLocaleString('en-US');
+  byId('resolution').textContent=dimension+' × '+dimension;
+  byId('dimensions').textContent=dimension+' px square';
+  Array.from(byId('formats').children).forEach(function current(button,i){
+    button.setAttribute('aria-pressed',String(i+1===n));
+  });
+  outline();repaint();
+}
 function adjust(n){
-  const old=extent;scale=clamp(n,34,250)/100;
+  const old=extent;scale=clamp(n,24,350)/100;
   // Keep the central square legible in portrait as well as in landscape.
   extent=Math.round(Math.max(280,Math.min(innerWidth*1.06,innerHeight*1.09))*scale);
   extent=Math.max(extent,Math.round(Math.max(innerWidth,innerHeight)/6));
   selection.dx*=extent/old;selection.dy*=extent/old;
   size.value=Math.round(scale*100);byId('measure').value=size.value+'%';
-  px=Math.min(window.devicePixelRatio||1,2);
+  px=Math.min(window.devicePixelRatio||1,Math.sqrt(14000000/(innerWidth*innerHeight)),8192/Math.max(innerWidth,innerHeight));
   view.width=Math.round(innerWidth*px);view.height=Math.round(innerHeight*px);
   // Clear the descender of the f. In portrait the hint sits in the lower margin.
   const compact=extent<815;
   welcome.classList.toggle('compact',compact);
   welcome.style.left=(compact?innerWidth/2:innerWidth/2+extent*.055)+'px';
   welcome.style.top=compact?'auto':(innerHeight/2+extent*.087)+'px';
-  repaint();
+  cameraChanged();
 }
 function paintVisible(){
   frameRequest=0;
   const w=innerWidth,h=innerHeight;
   ctx.fillStyle='#102e32';ctx.fillRect(0,0,view.width,view.height);
+  ctx.imageSmoothingQuality='high';
+  const cells=[],edges=new Set(),wanted=new Set(selected?members(selected,format):[]);
   const jobs=[],visible=new Set(),u=Math.ceil(w/extent/2)+1,v=Math.ceil(h/extent/2)+1;
   for(let j=-v;j<=v;j++)for(let i=-u;i<=u;i++){
     const key=(selection.x+BigInt(i))+','+(selection.y+BigInt(j));
     const [x,y]=position(key);
     const on=x<w&&y<h&&x+extent>0&&y+extent>0;
     if(!on&&(x>w+extent*.65||y>h+extent*.65||x+extent<-.65*extent||y+extent<-.65*extent))continue;
+    if(on&&byId('lines').checked)edges.add(originKey(key,format));
     const tile=cache.get(key);
     if(!tile){
       if(!pending.has(key))jobs.push({key,cost:i*i+j*j+(on?0:200)-(key===selected?900:0)});
       continue;
     }
     if(!on)continue;
-    visible.add(key);
+    visible.add(key);cells.push({x,y,key,tile});
     const a=Math.round(x*px),b=Math.round(y*px);
     const c=Math.round((x+extent)*px),d=Math.round((y+extent)*px);
     ctx.drawImage(tile.bitmap,a,b,c-a,d-b);
-    if(byId('lines').checked){
-      ctx.lineWidth=px;ctx.strokeStyle='#ffe8ae77';ctx.strokeRect(a+.5,b+.5,c-a,d-b);
-    }
+
     if(!ready&&key===locate(w/2,h/2)){
       ready=true;byId('loading').hidden=true;
       if(!moved&&key==='0,0')welcome.style.opacity=1;
     }
   }
-  const capacity=Math.max(18,visible.size+jobs.filter(function active(t){return t.cost<200}).length+10);
+  if(sharp)ctx.drawImage(sharp,0,0);
+  for(const key of edges){
+    const [x,y]=position(key);
+    ctx.lineWidth=px;ctx.strokeStyle='#ffe8ae77';
+    ctx.strokeRect(Math.round(x*px)+.5,Math.round(y*px)+.5,extent*format*px,extent*format*px);
+  }
+  const complete=!jobs.some(function onScreen(t){return t.cost<200})&&
+    !Array.from(pending).some(function waiting(key){
+      const [x,y]=position(key);
+      return x<w&&y<h&&x+extent>0&&y+extent>0;
+    });
+  if(!sharp&&complete&&!refining&&cells.some(function enlarge(c){return c.tile.bitmap.width<extent*px*1.02})){
+    clearTimeout(settleTimer);
+    const stamp=revision;
+    settleTimer=setTimeout(function refine(){renderDetail(cells,stamp)},110);
+  }
+  for(const key of wanted){
+    if(!cache.has(key)&&!pending.has(key)&&!jobs.some(function scheduled(job){return job.key===key}))jobs.push({key,cost:0});
+  }
+  const capacity=Math.max(18,(u*2+1)*(v*2+1)+wanted.size);
   if(cache.size>capacity){
     for(const [key,tile] of cache){
-      if(visible.has(key)||key===selected)continue;
+      if(visible.has(key)||wanted.has(key))continue;
       if(tile.bitmap.close)tile.bitmap.close();
       cache.delete(key);if(cache.size<=capacity)break;
     }
   }
   jobs.sort(function order(a,b){return a.cost-b.cost});
-  todo=jobs.filter(function preload(t){return t.cost<200||cache.size+pending.size<capacity-2});
+  todo=jobs;
   pump();outline();
 }
 function pump(){
@@ -110,8 +152,26 @@ function pump(){
     generator.postMessage(key.split(','));
   }
 }
-function decode(markup,side,key){
-  const file=new Blob([svg(markup,side,'Inflorescence · '+key,ink)],{type:'image/svg+xml'});
+// Rasterize the SVG in viewport coordinates when settled. The same camera
+// stamp must still be current on completion. Never grow a giant world bitmap.
+async function renderDetail(cells,stamp){
+  if(stamp!==revision||refining)return;
+  refining=true;
+  try{
+    const w=view.width,h=view.height;
+    const unit=N/extent;
+    const box=[0,0,innerWidth*unit,innerHeight*unit].join(' ');
+    const content=cells.map(function visibleCell(c,i){return cellSVG(c.tile,c.x*unit,c.y*unit,i)}).join('');
+    const image=await decode(content,w,'detail',detailInk,box,h);
+    if(stamp===revision){
+      const surface=document.createElement('canvas');surface.width=w;surface.height=h;
+      surface.getContext('2d').drawImage(image,0,0);sharp=surface;
+    }
+  }catch(err){message(err.message)}
+  finally{refining=false;if(sharp||stamp!==revision)repaint()}
+}
+function decode(markup,side,key,materials=ink,box='0 0 1068 1068',height=side){
+  const file=new Blob([svg(markup,side,'Inflorescence · '+key,materials,box,height)],{type:'image/svg+xml'});
   return new Promise(function openImage(resolve,reject){
     const im=new Image(),url=URL.createObjectURL(file);
     im.onload=function loaded(){URL.revokeObjectURL(url);resolve(im)};
@@ -122,29 +182,36 @@ function decode(markup,side,key){
 generator.onmessage=async function receive(e){
   const {key,markup,count}=e.data;
   try{
-    const side=Math.min(1440,Math.max(640,Math.round(extent*px*1.18)));
+    const side=Math.min(1160,Math.max(600,Math.round(extent*px*1.2)));
     const im=await decode(markup,side,key);
     const tile=document.createElement('canvas');tile.width=tile.height=side;
     tile.getContext('2d').drawImage(im,0,0);
     cache.set(key,{markup,bitmap:tile,count});
-    if(selected===key)showSample();
+    if(selected)showSample();
   }catch(err){pending.delete(key);message(err.message);todo=[];return}
   pending.delete(key);repaint();pump();
 };
 generator.onerror=function failed(e){byId('loading').textContent='The garden could not load.';message(e.message)};
 function showSample(){
-  const pic=cache.get(selected),g=preview.getContext('2d');
-  byId('saveSVG').disabled=byId('savePNG').disabled=!pic;
+  const records=members(selected,format).map(function lookup(k){return cache.get(k)});
+  const ready=records.every(Boolean),g=preview.getContext('2d');
+  byId('saveSVG').disabled=byId('savePNG').disabled=!ready||exporting;
   g.clearRect(0,0,420,204);
-  if(!pic)return;
-  const pat=g.createPattern(pic.bitmap,'repeat');
-  pat.setTransform(new DOMMatrix().translate(108,0).scale(204/pic.bitmap.width));
+  byId('layers').textContent=ready?(records.length*12)+' layers · '+records.reduce(function sum(n,r){return n+r.count},0).toLocaleString('en-US')+' stem sections':'';
+  if(!ready){g.fillStyle='#ebce93';g.fillText('Preparing print…',12,104);return}
+  const surface=document.createElement('canvas');
+  surface.width=surface.height=204;
+  const h=surface.getContext('2d'),step=204/format;
+  h.imageSmoothingQuality='high';
+  records.forEach(function place(r,i){h.drawImage(r.bitmap,i%format*step,Math.floor(i/format)*step,step,step)});
+  const pat=g.createPattern(surface,'repeat');
+  pat.setTransform(new DOMMatrix().translate(108,0));
   g.fillStyle=pat;g.fillRect(0,0,420,204);
 }
 function choose(x,y){
   clearPanels();closeWelcome();cursor=null;drag=null;
-  selected=locate(x,y);
-  byId('address').textContent=selected==='0,0'?'Opening tile':selected.split(',').join('  ·  ');
+  selected=originKey(locate(x,y),format);
+  byId('address').textContent=selected==='0,0'&&format===1?'Opening tile':selected.split(',').join('  ·  ');
   menu.hidden=false;
   menu.style.left=clamp(x+9,8,innerWidth-menu.offsetWidth-8)+'px';
   menu.style.top=clamp(y+9,8,innerHeight-menu.offsetHeight-8)+'px';
@@ -156,23 +223,25 @@ function download(blob,name){
   setTimeout(function release(){URL.revokeObjectURL(url)},15000);
 }
 async function save(event){
-  const key=selected,record=cache.get(key);
-  if(!record)return;
-  const filename='Inflorescence_'+key.replace(',','_');
-  if(event.currentTarget.id==='saveSVG'){
-    const text=svg(record.markup,3204,'Inflorescence · '+key,ink);
-    download(new Blob([text],{type:'image/svg+xml'}),filename+'.svg');
-  }else{
-    try{
-      const im=await decode(record.markup,3204,key);
-      const hi=document.createElement('canvas');hi.width=hi.height=3204;
-      hi.getContext('2d').drawImage(im,0,0);
-      hi.toBlob(function write(b){if(b)download(b,filename+'.png')},'image/png');
-    }catch(err){message(err.message)}
-  }
+  const key=selected,n=format;
+  const records=members(key,n).map(function tile(k){return cache.get(k)});
+  if(exporting||!records.every(Boolean))return;
+  const filename='Inflorescence_'+key.replace(',','_')+(n>1?'_'+n+'x'+n:'');
+  exporting=true;showSample();
+  try{
+    if(event.currentTarget.id==='saveSVG'){
+      const text=svg(layout(records,n),printPitch*n,'Inflorescence · '+key,detailInk,'0 0 '+N*n+' '+N*n);
+      download(new Blob([text],{type:'image/svg+xml'}),filename+'.svg');
+    }else{
+      message('Rendering '+(printPitch*n).toLocaleString('en-US')+' px print…');
+      const blob=await encodePrint(records,n,key,detailInk);
+      download(blob,filename+'.png');
+    }
+  }catch(err){message(err.message)}
+  finally{exporting=false;if(selected)showSample()}
 }
 function move(dx,dy){
-  closeWelcome();selection.dx+=dx;selection.dy+=dy;normalize();repaint();
+  closeWelcome();selection.dx+=dx;selection.dy+=dy;normalize();cameraChanged();
 }
 function go(key){
   clearPanels();cursor=null;drag=null;
@@ -180,8 +249,12 @@ function go(key){
   ready=false;moved=key!=='0,0';welcome.style.opacity=0;adjust(100);
 }
 function fromLink(){
+  if(original!==isOriginal()){location.reload();return}
   const hash=location.hash.slice(1);
-  go(/^-?\d{1,80},-?\d{1,80}$/.test(hash)?hash:'0,0');
+  const parts=hash.match(/^(-?\d{1,80},-?\d{1,80})(?:[\/~]([123]))?$/);
+  chooseFormat(Number(parts?.[2]||1));
+  go(parts?parts[1]:'0,0');
+  if(format>1)fitTile();
 }
 function toggle(id,control){
   const hidden=byId(id).hidden;clearPanels();closeWelcome();
@@ -208,14 +281,27 @@ view.addEventListener('wheel',function wheel(e){
   e.preventDefault();clearPanels();if(e.ctrlKey){closeWelcome();adjust(scale*100-e.deltaY*.5)}else move(-e.deltaX,-e.deltaY)
 },{passive:false});
 byId('copy').onclick=async function copy(){
-  const url=location.href.split('#')[0]+'#'+selected;
+  const url=location.href.split('#')[0]+'#'+selected+(original?'~':'/')+format;
   try{await navigator.clipboard.writeText(url);this.textContent='Copied'}catch{prompt('Tile link',url)}
 };
-byId('home').onclick=function home(){if(location.hash)history.replaceState(null,'',location.href.split('#')[0]);go('0,0')};
+byId('home').onclick=function home(){if(location.hash)history.replaceState(null,'',location.href.split('#')[0]);if(original){location.reload();return}go('0,0')};
 byId('grid').onclick=function grid(){toggle('settings','grid')};
 byId('help').onclick=function guidePanel(){toggle('guide','help')};
 byId('done').onclick=byId('close').onclick=function close(){clearPanels();outline();view.focus()};
 byId('lines').onchange=repaint;
+function fitTile(){
+  closeWelcome();
+  const [x,y]=originKey(locate(innerWidth/2,innerHeight/2),format).split(',').map(BigInt);
+  selection.x=x;selection.y=y;
+  const fit=Math.min(innerWidth,innerHeight)*.94/format;
+  adjust(100*fit/Math.max(280,Math.min(innerWidth*1.06,innerHeight*1.09)));
+  selection.dx=selection.dy=-(format-1)*extent/2;
+  normalize();cameraChanged();
+}
+byId('fit').onclick=function fit(){fitTile();clearPanels()};
+Array.from(byId('formats').children).forEach(function attach(button,i){
+  button.onclick=function set(){chooseFormat(i+1);byId('lines').checked=true;repaint()};
+});
 byId('savePNG').onclick=byId('saveSVG').onclick=save;
 size.oninput=function zoom(){closeWelcome();adjust(+size.value)};
 function zoomBy(factor){clearPanels();closeWelcome();adjust(Math.round(100*scale*factor))}

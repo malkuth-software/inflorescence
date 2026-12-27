@@ -16,29 +16,32 @@
 <nav aria-label="Garden controls">
 <button id="home" aria-label="Return to the opening tile" title="Return to the opening tile"><img src="bloom.svg" alt=""></button>
 <i></i>
-<button id="smaller" aria-label="Smaller tiles" title="Smaller tiles">−</button>
+<button id="smaller" aria-label="Zoom out" title="Zoom out">−</button>
 <button id="grid" aria-label="Tile size and grid" title="Tile size and grid" aria-expanded="false"><img src="grid.svg" alt=""></button>
-<button id="larger" aria-label="Larger tiles" title="Larger tiles">+</button>
+<button id="larger" aria-label="Zoom in" title="Zoom in">+</button>
 <i></i>
 <button id="help" aria-label="How to explore" title="How to explore" aria-expanded="false">?</button>
 </nav>
-<section id="settings" hidden><label for="size">Tile size <output id="measure"></output></label>
-<input type="range" id="size" min="34" max="250" step="1" value="100">
-<label class="check"><input type="checkbox" id="lines"> Show all tile edges</label>
+<section id="settings" hidden><div>Tile size <output id="dimensions"></output></div>
+<div id="formats" role="group" aria-label="Tile size"><button aria-pressed="true">1 × 1</button><button aria-pressed="false">2 × 2</button><button aria-pressed="false">3 × 3</button></div>
+<label for="size">Zoom <output id="measure"></output></label>
+<input type="range" id="size" min="24" max="350" step="1" value="100">
+<label class="check"><input type="checkbox" id="lines"> Show all tile edges</label><button id="fit">Fit one tile</button>
 </section>
 <section id="guide" hidden>
 <h1>Inflorescence</h1>
-<p>Every square is its own repeating print. Drag in any direction to find a new one. The flower takes you back to the beginning.</p>
-<p>Right-click a square or hold a finger on it to save it. Use + and − to change the scale, or the arrow keys to move and Enter to collect the center square.</p>
+<p>Every square is a repeating print. Set the grid to 2 × 2 or 3 × 3 to include four or nine neighboring squares in one larger print. Drag in any direction to find a new one. The flower takes you back to the beginning.</p>
+<p>Right-click a square or hold a finger on it to save it. Use + and − to zoom. Use the arrow keys to move and Enter to collect the center tile.</p>
 <button id="done">Back to the garden</button></section>
-<section id="menu" hidden role="dialog" aria-label="Collect tile">
+<section id="menu" tabindex="-1" hidden role="dialog" aria-label="Collect tile">
 <button id="close" aria-label="Close">×</button>
 <small>INFLORESCENCE</small><h2 id="address">Tile</h2>
+<div id="layers"></div>
 <canvas id="sample" width="420" height="204" aria-label="Repeat preview"></canvas>
 <button id="saveSVG">Save SVG <span>Self-contained</span></button>
-<button id="savePNG">Save PNG <span>3,204 × 3,204</span></button>
+<button id="savePNG">Save PNG <span id="resolution">3,204 × 3,204</span></button>
 <button id="copy">Copy tile link</button>
 </section>
 <div id="message" hidden role="status"></div>
-<script src="materials.js"></script><script src="bundle.js"></script><script src="app.js"></script>
+<script src="materials.js"></script><script src="bundle.js"></script><script src="detail.js"></script><script src="export.js"></script><script src="app.js"></script>
 </body></html>
