@@ -1,6 +1,6 @@
 # Inflorescence
 
-A browser-grown wallpaper garden. Drag to explore or use the arrow keys. Right-click or long-press a tile to collect its standalone SVG or a 3,204-pixel PNG. Enter selects the tile in the middle of the window. The flower takes you home. The grid control changes magnification and toggles the boundary overlay.
+A browser-grown wallpaper garden. Drag to explore or use the arrow keys. Right-click or long-press a tile to collect its standalone SVG or a 3,204-pixel PNG. Enter selects the tile in the middle of the window. Click a tile to highlight it in gold. Click the glowing flower to preview its seamless repeat, using the same wrapped edges as the download. Pan or zoom in the preview. Click the flower again to restore the previous view with the tile marked, or click the canvas to return and clear the mark. With no mark, the flower takes you home. The grid control changes magnification and toggles the boundary overlay.
 
 ## How the garden works
 

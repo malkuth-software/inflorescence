@@ -49,3 +49,9 @@ section button{display:block;text-align:left;padding:10px 6px;border-top:1px sol
 #measure,#dimensions{font-variant-numeric:tabular-nums}
 #layers{font:12px system-ui;color:#c6d5bf;margin-top:6px}
 .proof-note{font:12px/1.4 system-ui;color:#cfceac;margin:0 0 10px}
+#gold{position:fixed;pointer-events:none;border:2px solid #ffdb76;background:#ffce4217;box-shadow:0 0 0 1px #6d4d17,0 0 15px #ffce5570,inset 0 0 0 2px #65401680,inset 0 0 25px #ffc94766}
+#home.lit{background:radial-gradient(circle,#fac34a80,#c985121f 66%,transparent 70%);box-shadow:0 0 17px #ffbd396b,inset 0 0 0 1px #f9d374a1}
+#home.lit img{filter:brightness(1.5) drop-shadow(0 0 2px #ffe881) drop-shadow(0 0 5px #ffb522)}
+#home.lit[aria-pressed=true]{background:#ffce64;box-shadow:0 0 15px #ffbf48b0}
+#home.lit[aria-pressed=true] img{filter:brightness(.25)}
+#garden[aria-busy=true]{cursor:progress}

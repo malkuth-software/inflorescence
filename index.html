@@ -9,12 +9,13 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<canvas id="garden" tabindex="0" aria-label="Inflorescence. Drag or use the arrow keys to move. Right-click, long press, or use Enter to collect a tile."></canvas>
+<canvas id="garden" tabindex="0" aria-label="Inflorescence. Drag or use the arrow keys to move. Click or press Space to mark a tile, then use the flower to preview its repeat. Right-click, long press, or use Enter to collect a tile."></canvas>
+<div id="gold" aria-hidden="true" hidden></div>
 <div id="ants" hidden></div>
 <div id="welcome">Drag to explore　 ✧　 Right-click to save</div>
 <div id="loading" role="status">Inflorescence</div>
 <nav aria-label="Garden controls">
-<button id="home" aria-label="Return to the opening tile" title="Return to the opening tile"><img src="bloom.svg" alt=""></button>
+<button id="home" aria-label="Return to the opening tile" title="Return to the opening tile" aria-pressed="false"><img src="bloom.svg" alt=""></button>
 <i></i>
 <button id="smaller" aria-label="Zoom out" title="Zoom out">−</button>
 <button id="grid" aria-label="Tile size and grid" title="Tile size and grid" aria-expanded="false"><img src="grid.svg" alt=""></button>
@@ -30,7 +31,8 @@
 </section>
 <section id="guide" hidden>
 <h1>Inflorescence</h1>
-<p>Branches grow across the grid. When you collect a print, branches at its outer edges wrap to the opposite side. Set the grid to 2 × 2 or 3 × 3 to include four or nine neighboring squares in one larger print. Drag in any direction to find a new one. The flower takes you back to the beginning.</p>
+<p>Branches grow across the grid. When you collect a print, branches at its outer edges wrap to the opposite side. Set the grid to 2 × 2 or 3 × 3 to include four or nine neighboring squares in one larger print.</p>
+<p>Click a tile to mark it in gold. Click the glowing flower to see it repeat. Click the flower again to return, or click the garden to return and clear the mark. With nothing marked, the flower takes you home.</p>
 <p>Right-click a square or hold a finger on it to save it. Use + and − to zoom. Use the arrow keys to move and Enter to collect the center tile.</p>
 <button id="done">Back to the garden</button></section>
 <section id="menu" tabindex="-1" hidden role="dialog" aria-label="Collect tile">
