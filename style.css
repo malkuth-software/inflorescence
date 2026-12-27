@@ -48,3 +48,4 @@ section button{display:block;text-align:left;padding:10px 6px;border-top:1px sol
 #menu button:disabled{opacity:.6;cursor:progress}
 #measure,#dimensions{font-variant-numeric:tabular-nums}
 #layers{font:12px system-ui;color:#c6d5bf;margin-top:6px}
+.proof-note{font:12px/1.4 system-ui;color:#cfceac;margin:0 0 10px}

@@ -7,11 +7,14 @@ const preview=byId('sample'),cache=new Map(),pending=new Set();
 // Original, unsuffixed links keep the previous seed interpretation.
 function isOriginal(){return /^#-?\d+,-?\d+(?:~[123])?$/.test(location.hash)}
 const original=isOriginal();
-const code=original?workerCode.slice(0,workerCode.indexOf("'use strict';"))+
-  originalGarden+workerCode.slice(workerCode.indexOf("function inlay()")).replace('[1,.48,.29,.16]','[1,.61,.39,.23]'):workerCode;
+const code=original?oldWorkerCode:workerCode;
 const workerURL=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
 const generator=new Worker(workerURL);
 const selection={x:0n,y:0n,dx:0,dy:0};
+// A stationary, grid-free viewport retains the pixels from the last frame.
+// A changed camera, grid overlay or high-resolution pass invalidates it.
+let lastPaint=-1,paintedGrid=false,paintedDetail=false;
+const arrivals=new Set();
 let todo=[],selected='',cursor=null,drag=null,longPress=0,frameRequest=0;
 let format=1,exporting=false,revision=0,sharp=null,settleTimer=0,refining=false;
 let scale=1,extent=900,px=1,ready=false,moved=false,timer;
@@ -20,7 +23,19 @@ function message(text){
   clearTimeout(timer);byId('message').textContent=text;byId('message').hidden=false;
   timer=setTimeout(function hide(){byId('message').hidden=true},2600);
 }
+// Rebind only the outer neighbours to the other side of the requested
+// repeat. The selected plants and their internal joins do not move.
+let proof=new Map(),proofNumber=0;
+function prepareProof(){
+  if(original)return;
+  for(const key of members(selected,format))generator.postMessage([...key.split(','),format,proofNumber]);
+}
+function printRecords(){
+  const source=original?cache:proof;
+  return members(selected,format).map(function lookup(k){return source.get(k)});
+}
 function clearPanels(){
+  proof.clear();proofNumber++;
   for(const panel of [menu,guide,settings])panel.hidden=true;
   for(const id of ['grid','help'])byId(id).setAttribute('aria-expanded','false');
   selected='';byId('copy').textContent='Copy tile link';
@@ -87,7 +102,11 @@ function adjust(n){
 function paintVisible(){
   frameRequest=0;
   const w=innerWidth,h=innerHeight;
-  ctx.fillStyle='#102e32';ctx.fillRect(0,0,view.width,view.height);
+  const grid=byId('lines').checked;
+  const full=revision!==lastPaint||grid||paintedGrid||!!sharp!==paintedDetail;
+  if(full){
+    ctx.fillStyle='#102e32';ctx.fillRect(0,0,view.width,view.height);
+  }
   ctx.imageSmoothingQuality='high';
   const cells=[],edges=new Set(),wanted=new Set(selected?members(selected,format):[]);
   const jobs=[],visible=new Set(),u=Math.ceil(w/extent/2)+1,v=Math.ceil(h/extent/2)+1;
@@ -96,7 +115,7 @@ function paintVisible(){
     const [x,y]=position(key);
     const on=x<w&&y<h&&x+extent>0&&y+extent>0;
     if(!on&&(x>w+extent*.65||y>h+extent*.65||x+extent<-.65*extent||y+extent<-.65*extent))continue;
-    if(on&&byId('lines').checked)edges.add(originKey(key,format));
+    if(on&&grid)edges.add(originKey(key,format));
     const tile=cache.get(key);
     if(!tile){
       if(!pending.has(key))jobs.push({key,cost:i*i+j*j+(on?0:200)-(key===selected?900:0)});
@@ -106,14 +125,18 @@ function paintVisible(){
     visible.add(key);cells.push({x,y,key,tile});
     const a=Math.round(x*px),b=Math.round(y*px);
     const c=Math.round((x+extent)*px),d=Math.round((y+extent)*px);
-    ctx.drawImage(tile.bitmap,a,b,c-a,d-b);
+    if(!sharp&&(full||arrivals.has(key)))ctx.drawImage(tile.bitmap,a,b,c-a,d-b);
 
     if(!ready&&key===locate(w/2,h/2)){
       ready=true;byId('loading').hidden=true;
       if(!moved&&key==='0,0')welcome.style.opacity=1;
     }
   }
-  if(sharp)ctx.drawImage(sharp,0,0);
+  if(sharp&&full)ctx.drawImage(sharp,0,0);
+  lastPaint=revision;
+  paintedGrid=grid;
+  paintedDetail=!!sharp;
+  arrivals.clear();
   for(const key of edges){
     const [x,y]=position(key);
     ctx.lineWidth=px;ctx.strokeStyle='#ffe8ae77';
@@ -180,20 +203,26 @@ function decode(markup,side,key,materials=ink,box='0 0 1068 1068',height=side){
   });
 }
 generator.onmessage=async function receive(e){
-  const {key,markup,count}=e.data;
+  const {key,markup,count,repeat,version}=e.data;
+  if(repeat&&version!==proofNumber)return;
   try{
-    const side=Math.min(1160,Math.max(600,Math.round(extent*px*1.2)));
+    const side=repeat?408:Math.min(1160,Math.max(600,Math.round(extent*px*1.2)));
     const im=await decode(markup,side,key);
     const tile=document.createElement('canvas');tile.width=tile.height=side;
     tile.getContext('2d').drawImage(im,0,0);
+    if(repeat){
+      if(version!==proofNumber)return;
+      proof.set(key,{markup,bitmap:tile,count});showSample();return;
+    }
     cache.set(key,{markup,bitmap:tile,count});
-    if(selected)showSample();
+    arrivals.add(key);
+    if(selected&&original)showSample();
   }catch(err){pending.delete(key);message(err.message);todo=[];return}
   pending.delete(key);repaint();pump();
 };
 generator.onerror=function failed(e){byId('loading').textContent='The garden could not load.';message(e.message)};
 function showSample(){
-  const records=members(selected,format).map(function lookup(k){return cache.get(k)});
+  const records=printRecords();
   const ready=records.every(Boolean),g=preview.getContext('2d');
   byId('saveSVG').disabled=byId('savePNG').disabled=!ready||exporting;
   g.clearRect(0,0,420,204);
@@ -215,7 +244,7 @@ function choose(x,y){
   menu.hidden=false;
   menu.style.left=clamp(x+9,8,innerWidth-menu.offsetWidth-8)+'px';
   menu.style.top=clamp(y+9,8,innerHeight-menu.offsetHeight-8)+'px';
-  menu.style.right='auto';menu.focus();outline();showSample();repaint();
+  menu.style.right='auto';menu.focus();outline();showSample();prepareProof();repaint();
 }
 function download(blob,name){
   const a=document.createElement('a'),url=URL.createObjectURL(blob);
@@ -224,7 +253,7 @@ function download(blob,name){
 }
 async function save(event){
   const key=selected,n=format;
-  const records=members(key,n).map(function tile(k){return cache.get(k)});
+  const records=printRecords();
   if(exporting||!records.every(Boolean))return;
   const filename='Inflorescence_'+key.replace(',','_')+(n>1?'_'+n+'x'+n:'');
   exporting=true;showSample();

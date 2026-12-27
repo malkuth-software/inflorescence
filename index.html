@@ -30,7 +30,7 @@
 </section>
 <section id="guide" hidden>
 <h1>Inflorescence</h1>
-<p>Every square is a repeating print. Set the grid to 2 × 2 or 3 × 3 to include four or nine neighboring squares in one larger print. Drag in any direction to find a new one. The flower takes you back to the beginning.</p>
+<p>Branches grow across the grid. When you collect a print, branches at its outer edges wrap to the opposite side. Set the grid to 2 × 2 or 3 × 3 to include four or nine neighboring squares in one larger print. Drag in any direction to find a new one. The flower takes you back to the beginning.</p>
 <p>Right-click a square or hold a finger on it to save it. Use + and − to zoom. Use the arrow keys to move and Enter to collect the center tile.</p>
 <button id="done">Back to the garden</button></section>
 <section id="menu" tabindex="-1" hidden role="dialog" aria-label="Collect tile">
@@ -38,6 +38,7 @@
 <small>INFLORESCENCE</small><h2 id="address">Tile</h2>
 <div id="layers"></div>
 <canvas id="sample" width="420" height="204" aria-label="Repeat preview"></canvas>
+<div class="proof-note">Preview with edges wrapped for repeat</div>
 <button id="saveSVG">Save SVG <span>Self-contained</span></button>
 <button id="savePNG">Save PNG <span id="resolution">3,204 × 3,204</span></button>
 <button id="copy">Copy tile link</button>

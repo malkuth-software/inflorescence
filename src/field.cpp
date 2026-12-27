@@ -104,22 +104,50 @@ extern "C" void plane(int start) {
         }
     }
 }
-extern "C" void mark(double x,double y,double radius,int role) {
-    if (!(x>=-200 && x<=1268 && y>=-200 && y<=1268 && radius>=0 && radius<=200)) return;
+namespace {
+// 200 is the largest admitted radius. Reuse column distances for all rows.
+// The footprint is narrower than a period, even at this radius.
+constexpr int max_reach=static_cast<int>((200+74)/pitch)+2;
+static_assert(2*max_reach+1<side);
+
+template<int role>
+void deposit(double x,double y,double radius) {
     const int cx=static_cast<int>(x/pitch);
     const int cy=static_cast<int>(y/pitch);
     const int reach=static_cast<int>((radius+74)/pitch)+2;
-    for (int j=cy-reach; j<=cy+reach; ++j) {
+    const int first=cx-reach;
+    const int width=2*reach+1;
+    double squared[2*max_reach+1];
+    for(int k=0;k<width;++k) {
+        const double dx=(first+k)*pitch-x;
+        squared[k]=dx*dx;
+    }
+    for(int j=cy-reach;j<=cy+reach;++j) {
         const double dy=j*pitch-y;
-        for (int i=cx-reach; i<=cx+reach; ++i) {
-            const double dx=i*pitch-x;
-            const double gap=__builtin_sqrt(dx*dx+dy*dy)-radius;
-            const int a=i&127;
-            const int b=j&127;
+        const double row=dy*dy;
+        const int b=j&127;
+        for(int k=0;k<width;++k) {
+            const double gap=__builtin_sqrt(squared[k]+row)-radius;
+            const int a=(first+k)&127;
             field.space[b][a]=minimum(field.space[b][a],gap);
-            field.light[b][a]=minimum(field.light[b][a],role==2?gap:150.);
-            field.wood[b][a]=minimum(field.wood[b][a],role==1?gap:150.);
+            if constexpr(role==1) {
+                field.wood[b][a]=minimum(field.wood[b][a],gap);
+            }
+            if constexpr(role==2) {
+                field.light[b][a]=minimum(field.light[b][a],gap);
+            }
         }
+    }
+}
+}
+extern "C" void mark(double x,double y,double radius,int role) {
+    if (!(x>=-200 && x<=1268 && y>=-200 && y<=1268 && radius>=0 && radius<=200)) return;
+    // Wood and light start at 150 and can only decrease. The former
+    // minimum with 150 on an unrelated plane was always redundant.
+    switch(role) {
+        case 1: deposit<1>(x,y,radius); break;
+        case 2: deposit<2>(x,y,radius); break;
+        default: deposit<0>(x,y,radius); break;
     }
 }
 extern "C" double potential(double x,double y) {
