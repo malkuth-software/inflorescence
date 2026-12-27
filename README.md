@@ -1,0 +1,23 @@
+# Inflorescence
+
+A browser-grown wallpaper garden. Drag to explore or use the arrow keys. Right-click or long-press a tile to collect its standalone SVG or a 3,204-pixel PNG. Enter selects the tile in the middle of the window. The flower takes you home. The grid control changes magnification and toggles the boundary overlay.
+
+## How the garden works
+
+A tile has two integer coordinates. The address goes into the URL fragment when you copy a link. The camera keeps a small pixel offset relative to an arbitrary-precision origin. The same address produces the same artwork regardless of the route taken.
+
+A vertical edge is seeded by the row alone, a horizontal edge by the column alone. This makes each pair of opposing edges interchangeable. A short shared stem section, its spur and its foliage agree on both sides. The two arms can have very different lives further inside their respective squares. Some dive into a bud almost immediately. Other arms continue toward open space. There are no requests for neighbouring tile data.
+
+The WebAssembly kernel builds a 128-square locally anisotropic cellular field from 256 jittered sites, convolves the field and tracks stems, occupied space and flower clearance. The worker integrates variable-stiffness shoots and relaxes their interiors. It alternates child leaf nodes, permits pairs along the main arms, checks fork proximity and carries a reduced occupancy field across three planes per depth group. Flower reservations persist. Occlusion is intentional. The browser algorithm is an approximation of the offline Bay solver. Growth is bounded and not every plane needs to emit a shoot.
+
+Each SVG contains the scene graph, including the dark understory. Stem ribbons and the opening letterforms are paths. Bay's precomputed pigment and vein studies are transparent PNG materials embedded in SVG definitions and reused by reference at independent positions, rotations and scales. The SVG is self-contained but its textures have finite resolution. The viewport caches rasterized SVGs and redraws only when a tile arrives or the camera changes. Export rebuilds the selected scene at print resolution without the interface.
+
+## Build
+
+The checked-in site is ready for static hosting at a project subpath. No install is needed. To build from a clean checkout use a Clang toolchain with wasm32 support and wasm-ld on PATH, plus Node.js.
+
+    sh tools/build.sh
+    node tools/pack.mjs
+    node tools/check.mjs
+
+Set CXX to the path to clang++ if necessary. Rebuild bundle.js after changing the worker, garden, art, letters or field kernel. The material library is in materials.js. The precomputed opening outlines are from Cormorant, distributed under the SIL Open Font License in cormorant-OFL.txt.

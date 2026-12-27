@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#102e32">
+<title>Inflorescence · An endless garden</title>
+<meta name="description" content="Pan a living botanical print. Collect any square as a seamless SVG or PNG.">
+<link rel="icon" href="bloom.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="garden" tabindex="0" aria-label="Inflorescence. Drag or use the arrow keys to move. Right-click, long press, or use Enter to collect a tile."></canvas>
+<div id="ants" hidden></div>
+<div id="welcome">Drag to explore　 ✧　 Right-click to save</div>
+<div id="loading" role="status">Inflorescence</div>
+<nav aria-label="Garden controls">
+<button id="home" aria-label="Return to the opening tile" title="Return to the opening tile"><img src="bloom.svg" alt=""></button>
+<i></i>
+<button id="smaller" aria-label="Smaller tiles" title="Smaller tiles">−</button>
+<button id="grid" aria-label="Tile size and grid" title="Tile size and grid" aria-expanded="false"><img src="grid.svg" alt=""></button>
+<button id="larger" aria-label="Larger tiles" title="Larger tiles">+</button>
+<i></i>
+<button id="help" aria-label="How to explore" title="How to explore" aria-expanded="false">?</button>
+</nav>
+<section id="settings" hidden><label for="size">Tile size <output id="measure"></output></label>
+<input type="range" id="size" min="34" max="250" step="1" value="100">
+<label class="check"><input type="checkbox" id="lines"> Show all tile edges</label>
+</section>
+<section id="guide" hidden>
+<h1>Inflorescence</h1>
+<p>Every square is its own repeating print. Drag in any direction to find a new one. The flower takes you back to the beginning.</p>
+<p>Right-click a square or hold a finger on it to save it. Use + and − to change the scale, or the arrow keys to move and Enter to collect the center square.</p>
+<button id="done">Back to the garden</button></section>
+<section id="menu" hidden role="dialog" aria-label="Collect tile">
+<button id="close" aria-label="Close">×</button>
+<small>INFLORESCENCE</small><h2 id="address">Tile</h2>
+<canvas id="sample" width="420" height="204" aria-label="Repeat preview"></canvas>
+<button id="saveSVG">Save SVG <span>Self-contained</span></button>
+<button id="savePNG">Save PNG <span>3,204 × 3,204</span></button>
+<button id="copy">Copy tile link</button>
+</section>
+<div id="message" hidden role="status"></div>
+<script src="materials.js"></script><script src="bundle.js"></script><script src="app.js"></script>
+</body></html>
