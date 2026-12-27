@@ -38,3 +38,5 @@ section button{display:block;text-align:left;padding:10px 6px;border-top:1px sol
 #copy{font:13px system-ui}
 #done{text-align:center}
 @media(max-width:600px){nav,section{right:10px}nav{top:max(10px,env(safe-area-inset-top))}nav button{width:38px;height:38px}#welcome{letter-spacing:.08em}}
+
+#welcome.compact{bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);padding:10px 15px;border-radius:30px;background:#0b2425e8;border:1px solid #d6b46980;font-size:clamp(8px,2.3vw,11px)}

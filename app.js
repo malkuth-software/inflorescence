@@ -55,7 +55,11 @@ function adjust(n){
   size.value=Math.round(scale*100);byId('measure').value=size.value+'%';
   px=Math.min(window.devicePixelRatio||1,2);
   view.width=Math.round(innerWidth*px);view.height=Math.round(innerHeight*px);
-  welcome.style.top=(innerHeight/2+extent*.101)+'px';
+  // Clear the descender of the f. In portrait the hint sits in the lower margin.
+  const compact=extent<815;
+  welcome.classList.toggle('compact',compact);
+  welcome.style.left=(compact?innerWidth/2:innerWidth/2+extent*.055)+'px';
+  welcome.style.top=compact?'auto':(innerHeight/2+extent*.087)+'px';
   repaint();
 }
 function paintVisible(){

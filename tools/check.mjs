@@ -24,3 +24,10 @@ for(let i=-4;i<=4;i++){
   assert.equal(tile(i,-i),tile(i,-i));
 }
 console.log('Independent of visit order. All 12 planes are present, including after revisits.');
+
+assert(a.includes('filter="url(#leaf-gold)"'));
+assert(!b.includes('leaf-gold'));
+const floral=a.split('id="letter-flowers"')[1];
+assert(!floral.includes('filter='));
+assert.equal((floral.match(/<use /g)||[]).length,296);
+assert.equal((a.split('id="letter-leaves"')[1].split('</g>')[0].match(/<use /g)||[]).length,777);

@@ -1,39 +1,26 @@
 'use strict';
 function inlay(){
-  const rng=random(72716);
-  const out=[];
-  const letters='<path id="name" transform="translate(74 571) scale('+920/lettering.width+')" d="'+lettering.d+'"/>';
-  out.push('<defs>'+letters+'<clipPath id="letterpress"><use xlink:href="#name"/></clipPath><linearGradient id="gilt" x2="0" y2="1"><stop stop-color="#f4c078"/><stop offset=".45" stop-color="#fff0bc"/><stop offset="1" stop-color="#d6954e"/></linearGradient></defs>');
-  out.push('<use xlink:href="#name" y="4" fill="#081e22" stroke="#061b20" stroke-width="24"/><use xlink:href="#name" fill="url(#gilt)" stroke="#ffe5aa" stroke-width="12"/>');
-  const vines=[];
-  for(let j=0;j<27;j++){
-    const angle=-1.12+rng()*.54;
-    let p={x:15+j*37,y:620,a:angle};
-    const pts=[p];
-    for(let n=1;n<=21;n++){
-      const a=angle+sin(n*.36+j)*.58;
-      p=advance(p,a,10.5);pts.push(p);
-      const h=a+(n%2?1:-1)*1.15;
-      vines.push(stamp('l'+Math.floor(rng()*16),p,h,13+rng()*12));
-      if(rng()<.39)vines.push(stamp(['red1','white1','sky0','orange0','rose0'][Math.floor(rng()*5)],advance(p,h,14),h,5+rng()*5));
-    }
-    vines.push(branch(pts,1,.32,j));
-  }
-  out.push('<g clip-path="url(#letterpress)" opacity=".70">'+vines.join('')+'</g><use xlink:href="#name" fill="none" stroke="#ffe5aa" stroke-width="7"/>');
-  for(const dir of [1,-1]){
-    let p={x:534,y:421,a:dir===1?0:PI},z=[p];
-    for(let j=0;j<18;j++){
-      const a=(dir===1?0:PI)+dir*.38*cos(.44*j+.65);
-      p=advance(p,a,9);z.push(p);
-      if(j%2){
-        const h=a+dir*(j%4===1?.86:-.94);
-        out.push(stamp('l'+Math.floor(rng()*16),p,h,37-j));
-      }
-    }
-    out.push(branch(z,1.25,.33,1),stamp('yellow1',p,0,6));
-  }
-  out.push(stamp('red0',{x:534,y:418},-1,25),stamp('sky1',{x:503,y:426},.5,11),stamp('white0',{x:567,y:425},.5,13));
-  return '<g id="frontispiece">'+out.join('')+'</g>';
+  // Map the original leaf shading to bronze, gold and pale highlights.
+  // Only the lettering's leaf group goes through this filter.
+  return `<g id="living-letters" transform="translate(53.4 360) scale(.9)">
+    <defs>
+      <filter id="leaf-gold" color-interpolation-filters="sRGB">
+        <feColorMatrix type="matrix" values="
+          .25 .70 .05 0 0
+          .25 .70 .05 0 0
+          .25 .70 .05 0 0
+            0   0   0 1 0"/>
+        <feComponentTransfer>
+          <feFuncR type="table" tableValues=".42 .72 .93 1 1 1 1 1 1"/>
+          <feFuncG type="table" tableValues=".20 .41 .63 .78 .87 .93 .96 .98 1"/>
+          <feFuncB type="table" tableValues=".03 .07 .13 .26 .47 .63 .76 .84 .90"/>
+        </feComponentTransfer>
+      </filter>
+    </defs>
+    <g id="letter-stems">${lettering.stems}</g>
+    <g id="letter-leaves" filter="url(#leaf-gold)">${lettering.leaves}</g>
+    <g id="letter-flowers">${lettering.flowers}</g>
+  </g>`;
 }
 function body(scene){
   const parts=['<use xlink:href="#paper" transform="scale(1068)"/>'];
